@@ -206,7 +206,7 @@ if(!window.supabase){
     if(sessionError){say(sessionError.message);return;}
     if(!session){$('auth').hidden=false;$('login').hidden=false;$('setup').hidden=true;say('');return;}
 
-    const {data,error}=await db.from('businesses').select('id,name,business_type,website,knowledge').eq('owner_id',session.user.id).limit(1).maybeSingle();
+    const {data,error}=await db.from('businesses').select('id,name,business_type,website,knowledge,country,operating_areas,operation_model').eq('owner_id',session.user.id).limit(1).maybeSingle();
     if(error){say(error.message);return;}
     $('login').hidden=true;
     if(!data){
