@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SEN AI Business Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#dfe3f5;color:#0b1238}
+#app{max-width:420px;margin:auto;min-height:100vh;background:#f4f5ff;padding-bottom:90px}
+header{background:#131a3a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:22px}header b i{color:#4d9bff;font-style:normal}
+.pf{width:42px;height:42px;border-radius:50%;object-fit:cover}
+main{padding:14px;display:grid;gap:14px}
+.page{display:none}.page.on{display:grid;gap:14px}
+.card{background:#fff;border-radius:18px;padding:14px;min-width:0}
+.hero{display:flex;align-items:center;gap:8px;background:#dce3ff}.hero img{width:42%;border-radius:14px}
+h1{font-size:21px}h2{font-size:17px;margin-bottom:8px}small,p{color:#566;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{border-radius:16px;padding:12px}.st strong{display:block;font-size:26px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef;width:100%}.row:last-child{border:0}.row div{flex:1;min-width:0}
+.ic{width:40px;height:40px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+button{border:0;border-radius:12px;background:#1557ff;color:#fff;padding:10px 14px;font-weight:600;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+.tools{grid-template-columns:repeat(3,1fr)}.tools div{background:#eeeaff;border-radius:14px;padding:14px 4px;text-align:center;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:420px;margin:auto;background:#131a3a;display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:#aab;font-size:12px;padding:10px 2px}nav button.on{background:#1557ff;color:#fff}
+#auth{position:fixed;inset:0;z-index:9;background:#f4f5ff;overflow:auto;padding:24px}
+#auth .card{max-width:380px;margin:auto;display:grid;gap:10px;text-align:center}
+#auth img{width:55%;margin:auto;border-radius:14px}
+input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width:100%}
+[hidden]{display:none!important}
+#msg{min-height:18px}
+@media(max-width:360px){header{flex-wrap:wrap}.hero img{width:36%}.tools{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="auth">
+  <div class="card">
+    <div aria-label="SEN AI robot" style="font-size:64px">🤖</div>
+    <h1>SEN AI 🇸🇳</h1>
+    <div id="login" style="display:grid;gap:10px">
+      <input id="email" type="email" placeholder="Email" autocomplete="email">
+      <input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+      <button id="in" type="button">Log in</button>
+      <button id="up" type="button">Create account</button>
+    </div>
+    <div id="setup" hidden style="display:grid;gap:10px">
+      <input id="bname" placeholder="Business name" autocomplete="organization">
+      <input id="btype" placeholder="Business type (shop, restaurant…)">
+      <button id="save" type="button">Save business</button>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="app">
+<header>
+  <div><b>SEN <i>AI</i></b> 🇸🇳<br><span id="biz"></span></div>
+  <span aria-hidden="true">🔔</span>
+  <button id="out" type="button">Log out</button>
+  <div class="pf" aria-label="Profile" style="display:grid;place-items:center;background:#dce3ff;color:#131a3a">👤</div>
+</header>
+<main>
+<section class="page on" id="home">
+  <div class="card hero"><div style="font-size:58px">🤖</div><div><h1>Welcome back!</h1><p>Your AI Business Manager is here to help your business grow.</p></div></div>
+  <div class="card row"><div><h2>No data yet</h2><small>Customer growth</small></div><button data-go="reports" type="button">View analytics</button></div>
+  <div class="grid">
+    <div class="st" style="background:#dbeeff">💬 New messages<strong>0</strong></div>
+    <div class="st" style="background:#d8f5e5">🛒 New orders<strong>0</strong></div>
+    <div class="st" style="background:#ffead9">📅 Reservations<strong>0</strong></div>
+    <div class="st" style="background:#ebe0ff">👥 Customers<strong>0</strong></div>
+  </div>
+  <div class="card"><h2>AI Inbox</h2><p>No data yet</p><br><button data-go="inbox" type="button">View all</button></div>
+  <div class="card"><h2>Business overview</h2><p>Last 30 days: No data yet</p><small>🔵 Visitors 🟢 Orders 🟣 Revenue</small></div>
+  <div class="card"><h2>Business tools</h2><div class="grid tools"><div>💬<br>Auto reply</div><div>📅<br>Manage bookings</div><div>📦<br>Track orders</div><div>✉️<br>Email assistant</div><div>📊<br>Sales reports</div></div></div>
+  <div class="card" style="background:#dff6ea"><h2>No accounts connected yet</h2><p>WhatsApp and email are not connected.</p><br><button data-go="connect" type="button">Manage connections</button></div>
+</section>
+<section class="page" id="inbox"><div class="card"><h2>AI Inbox</h2><p>No data yet</p></div></section>
+<section class="page" id="reports"><div class="card"><h2>Business overview</h2><p>No data yet</p></div></section>
+<section class="page" id="connect"><div class="card"><h2>Connect an account</h2><p>Choose a provider to get started.</p><div id="list"></div></div></section>
+<section class="page" id="orders"><div class="card"><h2>Orders</h2><p>No data yet</p></div></section>
+<section class="page" id="bookings"><div class="card"><h2>Reservations</h2><p>No data yet</p></div></section>
+<section class="page" id="customers"><div class="card"><h2>Customers</h2><p>No data yet</p></div></section>
+<section class="page" id="settings"><div class="card"><h2>Settings</h2><p>Coming soon</p></div></section>
+<section class="page" id="help"><div class="card"><h2>Help &amp; Support</h2><p>Coming soon</p></div></section>
+<section class="page" id="plans"><div class="card"><h2>Upgrade plan</h2><p>Get more features for your business. Plans coming soon.</p></div></section>
+<section class="page" id="menu"><div class="card"><h2>Menu</h2><div class="grid">
+<button data-go="orders" type="button">🛒 Orders</button><button data-go="bookings" type="button">📅 Reservations</button><button data-go="customers" type="button">👥 Customers</button><button data-go="reports" type="button">📊 Reports</button><button data-go="connect" type="button">🔗 Business tools</button><button data-go="settings" type="button">⚙️ Settings</button><button data-go="help" type="button">❓ Help</button><button data-go="plans" type="button">👑 Upgrade plan</button>
+</div><br><p id="net"></p></div></section>
+</main>
+<nav>
+<button class="on" data-go="home" type="button">🏠<br>Home</button>
+<button data-go="inbox" type="button">💬<br>Inbox</button>
+<button data-go="reports" type="button">📊<br>Reports</button>
+<button data-go="connect" type="button">🔗<br>Connect</button>
+<button data-go="menu" type="button">☰<br>Menu</button>
+</nav>
+</div>
+
+<script>
+const providers=[['LinkedIn','in','#0a66c2'],['WhatsApp','W','#20b858'],['Telegram','T','#229ed9'],['Instagram','I','#c13584'],['Facebook','F','#1877f2',1],['Google Messages','GM','#1a73e8',1],['Google','G','#ea4335'],['Outlook','O','#0f6cbd'],['IMAP','@','#59607a']];
+providers.forEach(([name,label,color,beta])=>{
+  document.getElementById('list').insertAdjacentHTML('beforeend',
+    '<div class="row"><span class="ic" style="background:'+color+'">'+label+'</span><div><b>'+name+'</b>'+(beta?' <small>Beta</small>':'')+'</div><button type="button" disabled>Coming soon</button></div>');
+});
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const page=button.dataset.go;
+  if(!page)return;
+  document.querySelectorAll('.page').forEach(section=>section.classList.toggle('on',section.id===page));
+  document.querySelectorAll('nav button').forEach(item=>item.classList.toggle('on',item.dataset.go===page));
+  window.scrollTo(0,0);
+});
+const updateNetwork=()=>{document.getElementById('net').textContent=(navigator.onLine?'🟢 Online':'⚪ Offline')+' · 📍 Senegal';};
+window.addEventListener('online',updateNetwork);
+window.addEventListener('offline',updateNetwork);
+updateNetwork();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const say=message=>$('msg').textContent=message;
+const SUPABASE_URL='https://emwpwxpubndxrhuxovjz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YUR1WChUFMhiYUDagKUkbQ_RihmZY21';
+
+if(!window.supabase){
+  say('Could not load Supabase. Check your internet connection and refresh.');
+}else{
+  const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+
+  async function load(){
+    say('Checking your account…');
+    const {data:{session},error:sessionError}=await db.auth.getSession();
+    if(sessionError){say(sessionError.message);return;}
+    if(!session){$('auth').hidden=false;$('login').hidden=false;$('setup').hidden=true;say('');return;}
+
+    const {data,error}=await db.from('businesses').select('name,business_type').eq('owner_id',session.user.id).limit(1).maybeSingle();
+    if(error){say(error.message);return;}
+    $('login').hidden=true;
+    if(!data){
+      $('setup').hidden=false;
+      say('Tell us about your business.');
+      return;
+    }
+    $('biz').textContent=data.name+' · '+data.business_type;
+    $('auth').hidden=true;
+    say('');
+  }
+
+  async function authenticate(kind){
+    const email=$('email').value.trim();
+    const password=$('pw').value;
+    if(!email||!password){say('Enter your email and password.');return;}
+    say('Please wait…');
+    $('in').disabled=true;$('up').disabled=true;
+    const {data,error}=await db.auth[kind]({email,password});
+    $('in').disabled=false;$('up').disabled=false;
+    if(error){say(error.message);return;}
+    if(!data.session){say('Check your email to confirm your account, then log in.');return;}
+    await load();
+  }
+
+  $('in').addEventListener('click',()=>authenticate('signInWithPassword'));
+  $('up').addEventListener('click',()=>authenticate('signUp'));
+
+  $('save').addEventListener('click',async()=>{
+    const name=$('bname').value.trim();
+    const business_type=$('btype').value.trim();
+    if(!name||!business_type){say('Fill in both boxes.');return;}
+    $('save').disabled=true;
+    say('Saving your business…');
+    const {data:{user},error:userError}=await db.auth.getUser();
+    if(userError||!user){$('save').disabled=false;say(userError?.message||'Please log in again.');return;}
+    const {error}=await db.from('businesses').insert({owner_id:user.id,name,business_type});
+    $('save').disabled=false;
+    if(error){say(error.message);return;}
+    $('biz').textContent=name+' · '+business_type;
+    $('auth').hidden=true;
+    say('');
+  });
+
+  $('out').addEventListener('click',async()=>{
+    const {error}=await db.auth.signOut();
+    if(error){say(error.message);return;}
+    location.reload();
+  });
+
+  db.auth.onAuthStateChange((_event,session)=>{
+    if(!session){$('auth').hidden=false;$('login').hidden=false;$('setup').hidden=true;}
+  });
+  load();
+}
+</script>
+</body>
+</html>
