@@ -219,6 +219,8 @@ if(!window.supabase){
     $('areas').value=(data.operating_areas||[]).join(', ');
     $('operation').value=data.operation_model||'';
     showKnowledge(data.knowledge);
+    const {data:review}=await db.from('business_website_reviews').select('status,score,reason').eq('business_id',data.id).order('reviewed_at',{ascending:false}).limit(1).maybeSingle();
+    $('reviewStatus').textContent=review?'AI website check: '+review.status.replace(/_/g,' ')+' · '+review.score+'/100. '+review.reason:'Website has not been checked yet.';
     $('auth').hidden=true;
     say('');
   }
@@ -258,6 +260,9 @@ if(!window.supabase){
     if(error){say(error.message);return;}
     businessId=created?.id;
     $('biz').textContent=name+' · '+business_type;
+    $('country').value=country;
+    $('areas').value=operating_areas.join(', ');
+    $('operation').value=operation_model;
     $('auth').hidden=true;
     say('');
     if(website){document.querySelector('[data-go="settings"]').click();await analyseWebsite();}
