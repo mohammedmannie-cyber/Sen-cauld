@@ -32,6 +32,11 @@ input,textarea{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:1
 [hidden]{display:none!important}
 #msg{min-height:18px}
 @media(max-width:360px){header{flex-wrap:wrap}.hero img{width:36%}.tools{grid-template-columns:repeat(2,1fr)}}
+
+label{display:block;font-weight:650;margin:14px 0 7px;color:var(--text)}
+small{display:block;color:var(--muted);line-height:1.45;margin-top:5px}
+#settings input{width:100%;min-height:46px;padding:12px 13px;border:1px solid #d7dce5;border-radius:10px;background:#fff;color:#182033;font:inherit;box-sizing:border-box}
+#settings button{width:100%;min-height:46px}
 </style>
 </head>
 <body>
@@ -100,13 +105,19 @@ input,textarea{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:1
   <div class="card">
     <h2>Business profile</h2>
     <p>These details help SEN AI understand the country and areas where the business operates.</p>
-    <input id="country" type="text" placeholder="Country (e.g. Senegal)" value="Senegal">
-    <br><br><input id="areas" type="text" placeholder="Operating areas, separated by commas">
-    <br><br><input id="operation" type="text" placeholder="How does the business operate?">
-    <br><br><h2>Business website</h2>
-    <p>Add your official website here. Saving the profile will save the website and start the AI analysis.</p>
-    <input id="site" type="url" placeholder="https://example.com">
-    <br><br><button id="saveProfile" type="button">Save profile and analyse website</button>
+    <label for="country">Business country</label>
+    <input id="country" type="text" placeholder="e.g. Senegal" value="Senegal" autocomplete="country-name">
+    <label for="areas">Operating areas</label>
+    <input id="areas" type="text" placeholder="e.g. Dakar, Thiès, Touba">
+    <small>Separate multiple cities or regions with commas.</small>
+    <label for="operation">How does the business operate?</label>
+    <input id="operation" type="text" placeholder="e.g. Physical shop, delivery, online services">
+    <h2 style="margin-top:22px">Business website</h2>
+    <p>Add the official website address. SEN AI will read it to learn about the business.</p>
+    <label for="site">Website address</label>
+    <input id="site" type="url" placeholder="https://example.com" autocomplete="url" inputmode="url">
+    <small>Example: https://yourbusiness.com</small>
+    <button id="saveProfile" type="button" style="margin-top:16px">Save profile and analyse website</button>
   </div>
   <div class="card">
     <h2>AI website review</h2>
@@ -271,7 +282,7 @@ if(!window.supabase){
     if(website){document.querySelector('[data-go="settings"]').click();await analyseWebsite();}
   });
 
-  $('scan').addEventListener('click',analyseWebsite);
+  if($('scan')) $('scan').addEventListener('click',analyseWebsite);
 
   $('saveProfile').addEventListener('click',async()=>{
     if(!businessId){say('Please log in and create your business first.');return;}
