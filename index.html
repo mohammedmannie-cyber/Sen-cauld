@@ -48,6 +48,9 @@ input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width
     <div id="setup" hidden style="display:grid;gap:10px">
       <input id="bname" placeholder="Business name" autocomplete="organization">
       <input id="btype" placeholder="Business type (shop, restaurant…)">
+      <input id="country" placeholder="Country (e.g. Senegal)" value="Senegal">
+      <input id="areas" placeholder="Operating areas (e.g. Dakar, Thiès)">
+      <input id="operation" placeholder="How does the business operate?">
       <input id="weburl" type="url" placeholder="Website URL (optional)" autocomplete="url">
       <button id="save" type="button">Save business</button>
     </div>
@@ -77,13 +80,41 @@ input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width
   <div class="card"><h2>Business tools</h2><div class="grid tools"><div>💬<br>Auto reply</div><div>📅<br>Manage bookings</div><div>📦<br>Track orders</div><div>✉️<br>Email assistant</div><div>📊<br>Sales reports</div></div></div>
   <div class="card" style="background:#dff6ea"><h2>No accounts connected yet</h2><p>WhatsApp and email are not connected.</p><br><button data-go="connect" type="button">Manage connections</button></div>
 </section>
-<section class="page" id="inbox"><div class="card"><h2>AI Inbox</h2><p>No data yet</p></div></section>
+<section class="page" id="inbox">
+  <div class="card">
+    <h2>AI Inbox · Test customer reply</h2>
+    <p>Test SEN AI using the knowledge it learned from your business website. Replies are saved as drafts and are not sent to customers.</p>
+    <textarea id="customerMessage" rows="4" placeholder="Type a customer question…"></textarea><br><br>
+    <button id="draftReply" type="button">Generate AI reply</button>
+    <p id="replyStatus" role="status" aria-live="polite"></p>
+    <div id="replyDraft" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px"></div>
+  </div>
+  <div class="card"><h2>Customer conversations</h2><p>Real WhatsApp, email and social inbox connections are not enabled yet.</p></div>
+</section>
 <section class="page" id="reports"><div class="card"><h2>Business overview</h2><p>No data yet</p></div></section>
 <section class="page" id="connect"><div class="card"><h2>Connect an account</h2><p>Choose a provider to get started.</p><div id="list"></div></div></section>
 <section class="page" id="orders"><div class="card"><h2>Orders</h2><p>No data yet</p></div></section>
 <section class="page" id="bookings"><div class="card"><h2>Reservations</h2><p>No data yet</p></div></section>
 <section class="page" id="customers"><div class="card"><h2>Customers</h2><p>No data yet</p></div></section>
-<section class="page" id="settings"><div class="card"><h2>Business website</h2><p>Add your website so SEN AI can learn about your business.</p><input id="site" type="url" placeholder="https://example.com"><br><br><button id="scan" type="button">Save and analyse</button><p id="progress" role="status" aria-live="polite"></p><p id="info" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></div></section>
+<section class="page" id="settings">
+  <div class="card">
+    <h2>Business profile</h2>
+    <p>These details help SEN AI understand the country and areas where the business operates.</p>
+    <input id="country" type="text" placeholder="Country (e.g. Senegal)" value="Senegal">
+    <br><br><input id="areas" type="text" placeholder="Operating areas, separated by commas">
+    <br><br><input id="operation" type="text" placeholder="How does the business operate?">
+    <br><br><button id="saveProfile" type="button">Save business profile</button>
+  </div>
+  <div class="card">
+    <h2>Business website and AI knowledge</h2>
+    <p>SEN AI reads your website and saves supported business facts in Supabase.</p>
+    <input id="site" type="url" placeholder="https://example.com">
+    <br><br><button id="scan" type="button">Save and analyse website</button>
+    <p id="progress" role="status" aria-live="polite"></p>
+    <p id="reviewStatus" role="status" aria-live="polite"></p>
+    <p id="info" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+  </div>
+</section>
 <section class="page" id="help"><div class="card"><h2>Help &amp; Support</h2><p>Coming soon</p></div></section>
 <section class="page" id="plans"><div class="card"><h2>Upgrade plan</h2><p>Get more features for your business. Plans coming soon.</p></div></section>
 <section class="page" id="menu"><div class="card"><h2>Menu</h2><div class="grid">
@@ -138,9 +169,18 @@ if(!window.supabase){
     $('info').textContent=value?Object.entries(value).map(([key,item])=>key.replace(/_/g,' ').toUpperCase()+': '+(typeof item==='string'?item:JSON.stringify(item))).join('\n\n'):'';
   }
 
+  function normalizeWebsite(raw){
+    if(!raw)return '';
+    const value=raw.toLowerCase().startsWith('http://')||raw.toLowerCase().startsWith('https://')?raw:'https://'+raw;
+    const url=new URL(value);
+    if(url.protocol!=='http:'&&url.protocol!=='https:')throw new Error('Enter a valid website address.');
+    return url.toString();
+  }
+
   async function analyseWebsite(){
     const raw=$('site').value.trim();
-    const website=raw?( /^https?:\\/\\//i.test(raw)?raw:'https://'+raw):'';
+    let website='';
+    try{website=normalizeWebsite(raw);}catch(error){$('progress').textContent=error.message;return;}
     $('scan').disabled=true;
     $('progress').textContent='Saving website…';
     try{
@@ -152,7 +192,8 @@ if(!window.supabase){
       const {data,error}=await db.functions.invoke('analyze-website',{body:{id:businessId}});
       if(error)throw error;
       showKnowledge(data.knowledge);
-      $('progress').textContent='Analysis complete. Please review the information below.';
+      $('reviewStatus').textContent='AI website check: '+data.review.status.replace(/_/g,' ')+' · '+data.review.score+'/100. '+data.review.reason;
+      $('progress').textContent='Website analysis complete. Legal registration is not confirmed by a website check.';
     }catch(error){$('progress').textContent='Analysis not completed: '+(error.message||'Please try again.');}
     finally{$('scan').disabled=false;}
   }
@@ -174,6 +215,9 @@ if(!window.supabase){
     businessId=data.id;
     $('biz').textContent=data.name+' · '+data.business_type;
     $('site').value=data.website||'';
+    $('country').value=data.country||'Senegal';
+    $('areas').value=(data.operating_areas||[]).join(', ');
+    $('operation').value=data.operation_model||'';
     showKnowledge(data.knowledge);
     $('auth').hidden=true;
     say('');
@@ -198,14 +242,18 @@ if(!window.supabase){
   $('save').addEventListener('click',async()=>{
     const name=$('bname').value.trim();
     const business_type=$('btype').value.trim();
+    const country=$('country').value.trim()||'Senegal';
+    const operating_areas=$('areas').value.split(',').map(x=>x.trim()).filter(Boolean);
+    const operation_model=$('operation').value.trim();
     const rawWebsite=$('weburl').value.trim();
-    const website=rawWebsite?( /^https?:\\/\\//i.test(rawWebsite)?rawWebsite:'https://'+rawWebsite):null;
-    if(!name||!business_type){say('Fill in both boxes.');return;}
+    let website=null;
+    try{website=normalizeWebsite(rawWebsite)||null;}catch(error){say(error.message);return;}
+    if(!name||!business_type){say('Fill in business name and type.');return;}
     $('save').disabled=true;
     say('Saving your business…');
     const {data:{user},error:userError}=await db.auth.getUser();
     if(userError||!user){$('save').disabled=false;say(userError?.message||'Please log in again.');return;}
-    const {data:created,error}=await db.from('businesses').insert({owner_id:user.id,name,business_type,website}).select('id').single();
+    const {data:created,error}=await db.from('businesses').insert({owner_id:user.id,name,business_type,country,operating_areas,operation_model,website}).select('id').single();
     $('save').disabled=false;
     if(error){say(error.message);return;}
     businessId=created?.id;
@@ -216,6 +264,35 @@ if(!window.supabase){
   });
 
   $('scan').addEventListener('click',analyseWebsite);
+
+  $('saveProfile').addEventListener('click',async()=>{
+    if(!businessId){say('Please log in and create your business first.');return;}
+    $('saveProfile').disabled=true;
+    const country=$('country').value.trim()||'Senegal';
+    const operating_areas=$('areas').value.split(',').map(x=>x.trim()).filter(Boolean);
+    const operation_model=$('operation').value.trim();
+    const {error}=await db.from('businesses').update({country,operating_areas,operation_model}).eq('id',businessId);
+    $('saveProfile').disabled=false;
+    $('progress').textContent=error?'Could not save business profile: '+error.message:'Business profile saved.';
+  });
+
+  $('draftReply').addEventListener('click',async()=>{
+    const message=$('customerMessage').value.trim();
+    if(!businessId){$('replyStatus').textContent='Please log in first.';return;}
+    if(!message){$('replyStatus').textContent='Enter a customer question first.';return;}
+    $('draftReply').disabled=true;
+    $('replyStatus').textContent='SEN AI is preparing a reply using your saved business knowledge…';
+    $('replyDraft').textContent='';
+    try{
+      const {data,error}=await db.functions.invoke('reply-to-customer',{body:{businessId,message}});
+      if(error)throw error;
+      $('replyDraft').textContent=data.draft+'\n\nDRAFT ONLY — NOT SENT';
+      $('replyStatus').textContent='AI reply generated and saved in Supabase.';
+    }catch(error){
+      const details=error?.context?.body;
+      $('replyStatus').textContent=(details&&typeof details==='string'?details:error.message)||'Could not generate the reply.';
+    }finally{$('draftReply').disabled=false;}
+  });
 
   $('out').addEventListener('click',async()=>{
     const {error}=await db.auth.signOut();
