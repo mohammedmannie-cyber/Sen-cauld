@@ -28,7 +28,7 @@ nav button{flex:1;background:none;color:#aab;font-size:12px;padding:10px 2px}nav
 #auth{position:fixed;inset:0;z-index:9;background:#f4f5ff;overflow:auto;padding:24px}
 #auth .card{max-width:380px;margin:auto;display:grid;gap:10px;text-align:center}
 #auth img{width:55%;margin:auto;border-radius:14px}
-input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width:100%}
+input,textarea{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width:100%;font-family:inherit}textarea{resize:vertical}
 [hidden]{display:none!important}
 #msg{min-height:18px}
 @media(max-width:360px){header{flex-wrap:wrap}.hero img{width:36%}.tools{grid-template-columns:repeat(2,1fr)}}
@@ -48,9 +48,9 @@ input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width
     <div id="setup" hidden style="display:grid;gap:10px">
       <input id="bname" placeholder="Business name" autocomplete="organization">
       <input id="btype" placeholder="Business type (shop, restaurant…)">
-      <input id="country" placeholder="Country (e.g. Senegal)" value="Senegal">
-      <input id="areas" placeholder="Operating areas (e.g. Dakar, Thiès)">
-      <input id="operation" placeholder="How does the business operate?">
+      <input id="setupCountry" placeholder="Country (e.g. Senegal)" value="Senegal">
+      <input id="setupAreas" placeholder="Operating areas (e.g. Dakar, Thiès)">
+      <input id="setupOperation" placeholder="How does the business operate?">
       <input id="weburl" type="url" placeholder="Website URL (optional)" autocomplete="url">
       <button id="save" type="button">Save business</button>
     </div>
@@ -242,9 +242,9 @@ if(!window.supabase){
   $('save').addEventListener('click',async()=>{
     const name=$('bname').value.trim();
     const business_type=$('btype').value.trim();
-    const country=$('country').value.trim()||'Senegal';
-    const operating_areas=$('areas').value.split(',').map(x=>x.trim()).filter(Boolean);
-    const operation_model=$('operation').value.trim();
+    const country=$('setupCountry').value.trim()||'Senegal';
+    const operating_areas=$('setupAreas').value.split(',').map(x=>x.trim()).filter(Boolean);
+    const operation_model=$('setupOperation').value.trim();
     const rawWebsite=$('weburl').value.trim();
     let website=null;
     try{website=normalizeWebsite(rawWebsite)||null;}catch(error){say(error.message);return;}
@@ -271,9 +271,9 @@ if(!window.supabase){
     const country=$('country').value.trim()||'Senegal';
     const operating_areas=$('areas').value.split(',').map(x=>x.trim()).filter(Boolean);
     const operation_model=$('operation').value.trim();
-    const {error}=await db.from('businesses').update({country,operating_areas,operation_model}).eq('id',businessId);
+    const {error}=await db.from('businesses').update({country,operating_areas,operation_model,knowledge:null,knowledge_updated_at:null}).eq('id',businessId);
     $('saveProfile').disabled=false;
-    $('progress').textContent=error?'Could not save business profile: '+error.message:'Business profile saved.';
+    $('progress').textContent=error?'Could not save business profile: '+error.message:'Business profile saved. Please analyse the website again so SEN AI can use these updated details.';
   });
 
   $('draftReply').addEventListener('click',async()=>{
