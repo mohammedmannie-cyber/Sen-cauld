@@ -48,6 +48,7 @@ input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width
     <div id="setup" hidden style="display:grid;gap:10px">
       <input id="bname" placeholder="Business name" autocomplete="organization">
       <input id="btype" placeholder="Business type (shop, restaurant…)">
+      <input id="weburl" type="url" placeholder="Website URL (optional)" autocomplete="url">
       <button id="save" type="button">Save business</button>
     </div>
     <p id="msg" role="status" aria-live="polite"></p>
@@ -82,7 +83,7 @@ input{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:16px;width
 <section class="page" id="orders"><div class="card"><h2>Orders</h2><p>No data yet</p></div></section>
 <section class="page" id="bookings"><div class="card"><h2>Reservations</h2><p>No data yet</p></div></section>
 <section class="page" id="customers"><div class="card"><h2>Customers</h2><p>No data yet</p></div></section>
-<section class="page" id="settings"><div class="card"><h2>Settings</h2><p>Coming soon</p></div></section>
+<section class="page" id="settings"><div class="card"><h2>Business website</h2><p>Add your website so SEN AI can learn about your business.</p><input id="site" type="url" placeholder="https://example.com"><br><br><button id="scan" type="button">Save and analyse</button><p id="progress" role="status" aria-live="polite"></p><p id="info" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></div></section>
 <section class="page" id="help"><div class="card"><h2>Help &amp; Support</h2><p>Coming soon</p></div></section>
 <section class="page" id="plans"><div class="card"><h2>Upgrade plan</h2><p>Get more features for your business. Plans coming soon.</p></div></section>
 <section class="page" id="menu"><div class="card"><h2>Menu</h2><div class="grid">
@@ -131,13 +132,38 @@ if(!window.supabase){
 }else{
   const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
+  let businessId=null;
+
+  function showKnowledge(value){
+    $('info').textContent=value?Object.entries(value).map(([key,item])=>key.replace(/_/g,' ').toUpperCase()+': '+(typeof item==='string'?item:JSON.stringify(item))).join('\n\n'):'';
+  }
+
+  async function analyseWebsite(){
+    const raw=$('site').value.trim();
+    const website=raw?( /^https?:\\/\\//i.test(raw)?raw:'https://'+raw):'';
+    $('scan').disabled=true;
+    $('progress').textContent='Saving website…';
+    try{
+      const {error:saveError}=await db.from('businesses').update({website:website||null,knowledge:null}).eq('id',businessId);
+      if(saveError)throw saveError;
+      showKnowledge(null);
+      if(!website){$('progress').textContent='Website removed.';return;}
+      $('progress').textContent='SEN AI is reading your website…';
+      const {data,error}=await db.functions.invoke('analyze-website',{body:{id:businessId}});
+      if(error)throw error;
+      showKnowledge(data.knowledge);
+      $('progress').textContent='Analysis complete. Please review the information below.';
+    }catch(error){$('progress').textContent='Analysis not completed: '+(error.message||'Please try again.');}
+    finally{$('scan').disabled=false;}
+  }
+
   async function load(){
     say('Checking your account…');
     const {data:{session},error:sessionError}=await db.auth.getSession();
     if(sessionError){say(sessionError.message);return;}
     if(!session){$('auth').hidden=false;$('login').hidden=false;$('setup').hidden=true;say('');return;}
 
-    const {data,error}=await db.from('businesses').select('name,business_type').eq('owner_id',session.user.id).limit(1).maybeSingle();
+    const {data,error}=await db.from('businesses').select('id,name,business_type,website,knowledge').eq('owner_id',session.user.id).limit(1).maybeSingle();
     if(error){say(error.message);return;}
     $('login').hidden=true;
     if(!data){
@@ -145,7 +171,10 @@ if(!window.supabase){
       say('Tell us about your business.');
       return;
     }
+    businessId=data.id;
     $('biz').textContent=data.name+' · '+data.business_type;
+    $('site').value=data.website||'';
+    showKnowledge(data.knowledge);
     $('auth').hidden=true;
     say('');
   }
@@ -169,18 +198,24 @@ if(!window.supabase){
   $('save').addEventListener('click',async()=>{
     const name=$('bname').value.trim();
     const business_type=$('btype').value.trim();
+    const rawWebsite=$('weburl').value.trim();
+    const website=rawWebsite?( /^https?:\\/\\//i.test(rawWebsite)?rawWebsite:'https://'+rawWebsite):null;
     if(!name||!business_type){say('Fill in both boxes.');return;}
     $('save').disabled=true;
     say('Saving your business…');
     const {data:{user},error:userError}=await db.auth.getUser();
     if(userError||!user){$('save').disabled=false;say(userError?.message||'Please log in again.');return;}
-    const {error}=await db.from('businesses').insert({owner_id:user.id,name,business_type});
+    const {data:created,error}=await db.from('businesses').insert({owner_id:user.id,name,business_type,website}).select('id').single();
     $('save').disabled=false;
     if(error){say(error.message);return;}
+    businessId=created?.id;
     $('biz').textContent=name+' · '+business_type;
     $('auth').hidden=true;
     say('');
+    if(website){document.querySelector('[data-go="settings"]').click();await analyseWebsite();}
   });
+
+  $('scan').addEventListener('click',analyseWebsite);
 
   $('out').addEventListener('click',async()=>{
     const {error}=await db.auth.signOut();
