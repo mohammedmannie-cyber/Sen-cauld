@@ -103,13 +103,14 @@ input,textarea{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:1
     <input id="country" type="text" placeholder="Country (e.g. Senegal)" value="Senegal">
     <br><br><input id="areas" type="text" placeholder="Operating areas, separated by commas">
     <br><br><input id="operation" type="text" placeholder="How does the business operate?">
-    <br><br><button id="saveProfile" type="button">Save business profile</button>
+    <br><br><h2>Business website</h2>
+    <p>Add your official website here. Saving the profile will save the website and start the AI analysis.</p>
+    <input id="site" type="url" placeholder="https://example.com">
+    <br><br><button id="saveProfile" type="button">Save profile and analyse website</button>
   </div>
   <div class="card">
-    <h2>Business website and AI knowledge</h2>
-    <p>SEN AI reads your website and saves supported business facts in Supabase.</p>
-    <input id="site" type="url" placeholder="https://example.com">
-    <br><br><button id="scan" type="button">Save and analyse website</button>
+    <h2>AI website review</h2>
+    <p>SEN AI reads the website and saves supported business facts in Supabase.</p>
     <p id="progress" role="status" aria-live="polite"></p>
     <button id="checkAI" type="button">Check OpenRouter AI connection</button>
     <p id="providerStatus" role="status" aria-live="polite"></p>
@@ -186,7 +187,7 @@ if(!window.supabase){
     $('scan').disabled=true;
     $('progress').textContent='Saving website…';
     try{
-      const {error:saveError}=await db.from('businesses').update({website:website||null,knowledge:null}).eq('id',businessId);
+      const {error:saveError}=await db.from('businesses').update({website:website||null,knowledge:null,knowledge_updated_at:null}).eq('id',businessId);
       if(saveError)throw saveError;
       showKnowledge(null);
       if(!website){$('progress').textContent='Website removed.';return;}
@@ -278,10 +279,50 @@ if(!window.supabase){
     const country=$('country').value.trim()||'Senegal';
     const operating_areas=$('areas').value.split(',').map(x=>x.trim()).filter(Boolean);
     const operation_model=$('operation').value.trim();
-    const {error}=await db.from('businesses').update({country,operating_areas,operation_model,knowledge:null,knowledge_updated_at:null}).eq('id',businessId);
-    $('saveProfile').disabled=false;
-    $('progress').textContent=error?'Could not save business profile: '+error.message:'Business profile saved. Please analyse the website again so SEN AI can use these updated details.';
-    if(!error){$('reviewStatus').textContent='Website check is out of date until you analyse the website again.';showKnowledge(null);}
+    let website=null;
+    try{website=normalizeWebsite($('site').value.trim())||null;}catch(error){
+      $('saveProfile').disabled=false;
+      $('progress').textContent=error.message;
+      return;
+    }
+    $('progress').textContent='Saving your business profile and website…';
+    const updates={country,operating_areas,operation_model,knowledge:null,knowledge_updated_at:null};
+    if(website)updates.website=website;
+    const {error}=await db.from('businesses').update(updates).eq('id',businessId);
+    if(error){
+      $('saveProfile').disabled=false;
+      $('progress').textContent='Could not save business profile: '+error.message;
+      return;
+    }
+    $('reviewStatus').textContent='Website check is being refreshed.';
+    showKnowledge(null);
+    if(!website){
+      $('saveProfile').disabled=false;
+      $('progress').textContent='Business profile saved. Add your website above to start the AI analysis.';
+      return;
+    }
+    $('progress').textContent='Profile saved. SEN AI is now reading your website…';
+    try{
+      const {data,error:invokeError}=await db.functions.invoke('analyze-website',{body:{id:businessId}});
+      if(invokeError){
+        let detail=invokeError.message||'Website analysis failed.';
+        try{
+          const response=invokeError.context;
+          if(response&&typeof response.clone==='function'){
+            const body=await response.clone().json();
+            detail=body.error||body.message||detail;
+          }
+        }catch{}
+        throw new Error(detail);
+      }
+      showKnowledge(data.knowledge);
+      $('reviewStatus').textContent='AI website check: '+data.review.status.replace(/_/g,' ')+' · '+data.review.score+'/100. '+data.review.reason;
+      $('progress').textContent='Website saved and analysis complete. A website check does not confirm legal registration.';
+    }catch(error){
+      $('progress').textContent='Website saved, but analysis did not finish: '+(error.message||'Please try again.');
+    }finally{
+      $('saveProfile').disabled=false;
+    }
   });
 
   $('checkAI').addEventListener('click',async()=>{
