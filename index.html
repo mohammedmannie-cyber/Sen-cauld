@@ -195,7 +195,8 @@ if(!window.supabase){
     const raw=$('site').value.trim();
     let website='';
     try{website=normalizeWebsite(raw);}catch(error){$('progress').textContent=error.message;return;}
-    $('scan').disabled=true;
+    const scanButton=$('scan');
+    if(scanButton)scanButton.disabled=true;
     $('progress').textContent='Saving website…';
     try{
       const {error:saveError}=await db.from('businesses').update({website:website||null,knowledge:null,knowledge_updated_at:null}).eq('id',businessId);
@@ -209,7 +210,7 @@ if(!window.supabase){
       $('reviewStatus').textContent='AI website check: '+data.review.status.replace(/_/g,' ')+' · '+data.review.score+'/100. '+data.review.reason;
       $('progress').textContent='Website analysis complete. Legal registration is not confirmed by a website check.';
     }catch(error){$('progress').textContent='Analysis not completed: '+(error.message||'Please try again.');}
-    finally{$('scan').disabled=false;}
+    finally{if(scanButton)scanButton.disabled=false;}
   }
 
   async function load(){
