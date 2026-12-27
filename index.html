@@ -111,6 +111,8 @@ input,textarea{padding:12px;border:1px solid #ccd;border-radius:12px;font-size:1
     <input id="site" type="url" placeholder="https://example.com">
     <br><br><button id="scan" type="button">Save and analyse website</button>
     <p id="progress" role="status" aria-live="polite"></p>
+    <button id="checkAI" type="button">Check OpenRouter AI connection</button>
+    <p id="providerStatus" role="status" aria-live="polite"></p>
     <p id="reviewStatus" role="status" aria-live="polite"></p>
     <p id="info" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
   </div>
@@ -279,6 +281,18 @@ if(!window.supabase){
     const {error}=await db.from('businesses').update({country,operating_areas,operation_model,knowledge:null,knowledge_updated_at:null}).eq('id',businessId);
     $('saveProfile').disabled=false;
     $('progress').textContent=error?'Could not save business profile: '+error.message:'Business profile saved. Please analyse the website again so SEN AI can use these updated details.';
+    if(!error){$('reviewStatus').textContent='Website check is out of date until you analyse the website again.';showKnowledge(null);}
+  });
+
+  $('checkAI').addEventListener('click',async()=>{
+    $('checkAI').disabled=true;
+    $('providerStatus').textContent='Checking the private OpenRouter key stored in Supabase…';
+    try{
+      const {data,error}=await db.functions.invoke('check-ai-provider',{body:{}});
+      if(error)throw error;
+      $('providerStatus').textContent=data.message||'Provider check completed.';
+    }catch(error){$('providerStatus').textContent=error.message||'Could not check OpenRouter.';}
+    finally{$('checkAI').disabled=false;}
   });
 
   $('draftReply').addEventListener('click',async()=>{
